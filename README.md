@@ -4,9 +4,11 @@ How much warmer was my room than the local weather report? I logged a Bluetooth 
 
 **The room averaged 24.66°C and the local weather feed averaged 14.90°C.** The room was warmer in all 4,321 rows. The gap ranged from 6.62°C to 15.53°C.
 
-[Download the four-slide PowerPoint](Room_Temperature_Study.pptx) · [Read the MATLAB analysis](analyse_temperature.m) · [Inspect the raw log](temperature-log-20261211_132400.csv)
+[Download the nine-slide PowerPoint](Room_Temperature_Study.pptx?raw=true) · [Read my design log](design-log.md) · [Open the MATLAB code](analyse_temperature.m) · [View the CSV](temperature-log-20261211_132400.csv)
 
-![Room temperature in orange and local weather in teal across 72 hours. The largest separation occurred during the second night.](temperature_preview.png)
+![Room and weather readings, with dotted lines at 24.66°C and 14.90°C. The lower plot shows the gap and its 9.76°C average.](temperature_preview.png)
+
+The dotted lines show the three-day averages. The vertical lines mark 24 and 48 hours. The weather line has steps because the logger kept the last value between updates.
 
 ## Why the gap changed
 
@@ -19,7 +21,7 @@ How much warmer was my room than the local weather report? I logged a Bluetooth 
 
 The second period had the widest average gap even though the room had cooled. Compared with the first 24 hours, the outdoor average fell by 2.64°C and the indoor average fell by just 0.83°C.
 
-The experiment ran from 13:24:00 on 11 December to 13:24:04 on 14 December 2026, New Zealand daylight time. The windows start at 13:24 each day. The third includes the final sample. All calculations use the unrounded values.
+The experiment ran from 13:24:00 on 11 December to 13:24:04 on 14 December 2026, New Zealand daylight time. Each 24-hour period starts at 13:24. The third includes the final sample. All calculations use the unrounded values.
 
 ## What happens when the timestamps line up?
 
@@ -36,33 +38,51 @@ The two averages differ by about 0.002°C. This comparison changes both timing a
 
 ## Run the study
 
-Download or clone the repository, open its root folder in a recent version of MATLAB and run the following command. The analysis uses the saved CSV, so it requires no live sensor or weather API connection.
+Download and unzip the repo or clone it. Open the folder containing the CSV in MATLAB and run this in the Command Window. The saved data is all you need.
+
+```matlab
+[summary, timing] = analyse_temperature();
+```
+
+Open `generated/temperature.png` to see the plot. MATLAB draws it in the background. Running the analysis again replaces the three files in `generated/` and leaves the original CSV alone.
+
+| File | What it shows |
+|---|---|
+| `summary.csv` | Three 24-hour periods and the overall result |
+| `timing.csv` | How each gap changed when I matched the two clocks |
+| `temperature.png` | Both temperatures and the gap, with their averages |
+
+The preview above is a separate rendering of the same data for GitHub.
+
+### What does check_study do?
+
+I use [check_study.m](check_study.m) after changing the code. It runs the analysis for me, so I can also start here.
 
 ```matlab
 check_study
 ```
 
-This runs [analyse_temperature.m](analyse_temperature.m) and checks the results against [reference_means.csv](reference_means.csv), the expected sample counts, the extreme gaps and the matched average. The reference values come from a separate calculation on the raw CSV. The preview above is a static chart of the recorded values.
+The analysis checks for missing readings, unexpected time gaps and weather values that changed without a new timestamp. The optional check then compares the answers with [averages calculated separately from the original log](reference_means.csv). It checks the sample counts, smallest and largest gaps, 288 matching minutes and saved files too.
 
-The function writes three files into `generated/`.
+If the checks pass, MATLAB prints `All study checks passed.` The expected numbers are specific to this log. They can catch a mistake in the code, but they can’t tell me whether the sensor itself was accurate.
 
-| File | Contents |
-|---|---|
-| `summary.csv` | Sample counts, means and extreme differences by period |
-| `timing.csv` | The first logged gap and same-minute gap for each matched weather timestamp |
-| `temperature.png` | Full-resolution plots of both temperature series and the gap over time |
+### Try one small change
 
-To inspect the row with the biggest timing effect, run this after the checks.
+To see where matching the clocks made the biggest difference, run these lines after running `analyse_temperature` as shown above.
 
 ```matlab
-[~, k] = max(abs(pairs.Change_C));
-disp(pairs(k,:))
+% Look at the size of each change, ignoring the plus or minus sign.
+changes = abs(timing.Change_C);
+
+% Keep the row number of the largest change.
+[biggestChange, row] = max(changes);
+
+% The colon means show every column in that row.
+disp(timing(row, :))
 ```
 
-## Limits and next experiment
+## What I’d try next
 
-The weather feed describes local conditions. It cannot establish the temperature right outside the room. Three days of data also cannot isolate the effects of sunlight, ventilation or equipment heat.
+On all three mornings, the room reached its lowest temperature after the weather feed did. I’d repeat the test with a second sensor in another room and record when the windows were open or the PC was running. That would help me see which changes were specific to this room.
 
-For a repeat experiment, I would compare two sensors side by side to measure their offset, put one outside in a shaded, ventilated position and log both on a shared clock. I would record window openings so I could compare cooling rates before and after each event.
-
-The [original CSV](temperature-log-20261211_132400.csv) includes indoor and outdoor relative humidity in percent. This analysis uses only the two timestamps and the temperature columns in degrees Celsius.
+The weather feed is a local estimate. It can’t tell me exactly how warm it was outside the window. I also logged humidity, but I only used the two temperatures and timestamps here.
